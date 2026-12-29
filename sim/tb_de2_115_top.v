@@ -18,8 +18,12 @@ module tb_de2_115_top;
 
     always #50 clk = ~clk;                                    // 10 MHz
 
+`ifdef GATE_LEVEL
+    de2_115_top dut (                                         // the Makefile sets the same values
+`else
     de2_115_top #(.CLK_HZ(10_000_000), .SAMPLE_HZ(20_000), .LOG2_AVG(3), .T_CONV_US(CONV_US),
                   .T_PAUSE_US(200), .T_POWER_US(16_000)) dut (
+`endif
         .CLOCK_50(clk), .KEY0_N(key_n), .ADC_CS_N(cs_n), .ADC_SCLK(sclk), .ADC_DIN(din), .ADC_DOUT(dout),
         .OW_DQ(dq), .HEX0(h0), .HEX1(h1), .HEX2(h2), .HEX3(h3), .HEX4(h4), .HEX5(h5), .HEX6(h6), .HEX7(h7),
         .LCD_DATA(lcd_data), .LCD_RS(lcd_rs), .LCD_RW(lcd_rw), .LCD_EN(lcd_en), .LCD_ON(lcd_on),
