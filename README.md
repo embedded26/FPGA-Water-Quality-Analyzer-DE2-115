@@ -5,7 +5,7 @@
 Measures **pH, turbidity and temperature** in plain **Verilog** on the Terasic **DE2-115** board (Intel Cyclone IV E). There is no soft processor: sampling, filtering, calibration, limit checks and the displays all run in dedicated logic.
 
 > [!NOTE]
-> **Status: verified in simulation, not yet run on a board.** Every module has a self-checking testbench, and the complete design is simulated at its board pins with models of the ADC, the temperature sensor and the LCD. It has not been compiled with Quartus or connected to real sensors, so there is no timing report and no measured accuracy yet.
+> **Status: verified in simulation, not yet run on a board.** Every module has a self-checking testbench, and the complete design is simulated at its board pins with models of the ADC, the temperature sensor and the LCD: as source, with the real 50 MHz timing, and as the netlist of Cyclone IV E cells after synthesis. It has not been compiled with Quartus or connected to real sensors, so there is no timing report and no measured accuracy yet.
 
 ```
 pH sensor ────────┐                                                        ┌─▶ LCD 16x2
@@ -39,6 +39,8 @@ sudo apt-get install iverilog verilator yosys make
 make -j4 test     # simulate every testbench, about 20 seconds
 make lint         # Verilator
 make synth        # Yosys, mapped to Cyclone IV E cells
+make test-gates   # the complete design again, as that netlist
+make test-timing  # 2.6 s with the values used on the board, about 40 seconds
 ```
 
 | Testbench | What it proves |
@@ -49,9 +51,12 @@ make synth        # Yosys, mapped to Cyclone IV E cells
 | `tb_temp_if` | Temperatures from the DS18B20 datasheet, plus bad CRC, missing sensor, shorted bus and recovery |
 | `tb_quality_check` | Each limit, its hysteresis, and faults taking priority over alarms |
 | `tb_bin2bcd` | All values from 0 to 9999 |
-| `tb_de2_115_top` | The full design: seven situations, checked on the LCD, the digits and the LEDs |
+| `tb_de2_115_top` | The full design: seven situations, checked on the LCD, the digits and the LEDs. `make test-gates` repeats them on the synthesised netlist |
+| `board_timing` | The unshortened design for the board: 50 MHz, 256-sample averages, 750 ms temperature conversions |
 
 Yosys reports about 2,400 logic cells and 750 registers, roughly 2% of the EP4CE115. Quartus will give somewhat different numbers.
+
+The netlist simulation has no gate and wire delays. Whether the design reaches 50 MHz on the chip is only known after a Quartus compile, and pin voltages, bus noise and the real sensors need the board.
 
 ## Build for the board
 
@@ -98,7 +103,7 @@ The default calibration uses typical curves for low-cost sensors. **Calibrate wi
 
 ```
 rtl/       Verilog source, top level in de2_115_top.v
-sim/       testbenches, and models of the MCP3208, DS18B20 and HD44780
+sim/       testbenches, and models of the MCP3208, DS18B20, HD44780 and the Cyclone IV cells
 quartus/   project, pin assignments and timing constraints
 docs/      calibration guide
 ```
