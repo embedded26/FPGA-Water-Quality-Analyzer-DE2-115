@@ -11,6 +11,9 @@
 - Automatic checks on every pull request: lint, simulation, synthesis with Yosys
   and simulation of the result.
 
+### Fixed
+- When a sensor came back in unsafe water, the status was SAFE until its next reading.
+
 ### Known limits
 - Not compiled with Quartus yet, so there is no timing report.
 - Not run on a board or with real sensors yet.
