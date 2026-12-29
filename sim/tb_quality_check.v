@@ -36,6 +36,21 @@ module tb_quality_check;
         end
     endtask
 
+    // As in the core: the fault goes one clock after the good reading
+    task return_with(input signed [15:0] value, input want_alarm, input [1:0] want);
+        begin
+            @(negedge clk) ph = value;
+            pv = 1;
+            @(negedge clk) pv = 0;
+            fault[0] = 0;
+            repeat (3) begin
+                @(negedge clk);
+                check(alarm[0] === want_alarm, "alarm after the fault");
+                check(status === want, "status after the fault");
+            end
+        end
+    endtask
+
     initial begin
         repeat (3) @(negedge clk);
         rst_n = 1;
@@ -67,6 +82,11 @@ module tb_quality_check;
         put(0, 900, 3'b001, UNSAFE); put(1, 60, 3'b011, UNSAFE);
         set_fault(3'b001, FAULT);
         check(alarm === 3'b010, "fault clears its own alarm");
+        // The reading that ends a fault is judged at once, without the old hysteresis
+        put(1, 10, 3'b000, FAULT);
+        return_with(900, 1, UNSAFE);
+        set_fault(3'b001, FAULT);
+        return_with(845, 0, SAFE);
         finish_test("quality_check");
     end
 endmodule
