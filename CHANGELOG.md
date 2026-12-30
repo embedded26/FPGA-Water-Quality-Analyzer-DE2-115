@@ -10,6 +10,9 @@
 - Quartus project with pins and clock constraint.
 - Automatic checks on every pull request: lint, simulation, synthesis with Yosys
   and simulation of the result.
+- A release workflow that builds and signs everything for a tag and leaves a draft, which a person reads and publishes. It can be rehearsed.
+- CodeQL and a check of new dependencies on every pull request.
+- Issue forms, also for results on real hardware, and release notes in `docs/releases/`.
 
 ### Fixed
 - When a sensor came back in unsafe water, the status was SAFE until its next reading.
