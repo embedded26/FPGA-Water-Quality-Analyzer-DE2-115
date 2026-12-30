@@ -13,7 +13,7 @@
 - A timing estimate for the Cyclone IV cells, and real place and route on a Lattice iCE40.
 - Automatic checks on every pull request: lint, simulation, synthesis with Yosys
   and simulation of the result.
-- A release workflow that builds and signs everything for a tag and leaves a draft, which a person reads and publishes. It can be rehearsed.
+- A release workflow that builds and signs everything for a version and leaves a draft, which a person reads and publishes. It can be rehearsed.
 - CodeQL and a check of new dependencies on every pull request.
 - Issue forms, also for results on real hardware, and release notes in `docs/releases/`.
 
