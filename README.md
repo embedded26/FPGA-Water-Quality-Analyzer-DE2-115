@@ -5,7 +5,7 @@
 Measures **pH, turbidity and temperature** in plain **Verilog** on the Terasic **DE2-115** board (Intel Cyclone IV E). There is no soft processor: sampling, filtering, calibration, limit checks and the displays all run in dedicated logic.
 
 > [!NOTE]
-> **Status: verified in simulation, not yet run on a board.** Every module has a self-checking testbench, and the complete design is simulated at its board pins with models of the ADC, the temperature sensor and the LCD: as source, with the real 50 MHz timing, and as the netlist of Cyclone IV E cells after synthesis. It has not been compiled with Quartus or connected to real sensors, so there is no timing report and no measured accuracy yet.
+> **Status: verified on a simulated DE2-115 with open tools, no Quartus needed.** One command configures a simulated board from the Quartus project and runs it with the real 50 MHz clock, the sensors and the display. It has never been built in Quartus or run on a real board, so there is no timing report for the chip and no measured accuracy.
 
 ```
 pH sensor ────────┐                                                        ┌─▶ LCD 16x2
@@ -30,18 +30,39 @@ NTU    7    SAFE     NTU    7  UNSAFE     NTU    7   FAULT
 - **Sensor faults never show as safe:** a broken wire, a missing sensor or a bad checksum gives FAULT
 - **HD44780 LCD driver** and eight seven-segment digits
 
-## Run the tests
+## Run it without a board
 
 On Ubuntu 24.04:
 
 ```sh
-sudo apt-get install iverilog verilator yosys make
-make -j4 test     # simulate every testbench, about 20 seconds
-make lint         # Verilator
-make synth        # Yosys, mapped to Cyclone IV E cells
-make test-gates   # the complete design again, as that netlist
-make test-timing  # 2.6 s with the values used on the board, about 40 seconds
+sudo apt-get install iverilog verilator yosys nextpnr-ice40 make python3
+make -j2 board    # the simulated DE2-115 board, about four minutes
+make -j4 all      # everything below
 ```
+
+`make board` reads the Quartus project and checks every pin against the user manual of the board, and connects the design to the simulated board through those pins. The clock, the averaging and the waiting times are the real ones:
+
+```
+1400 ms  switched on
+         LCD |pH  7.00   25.1C|  digits | 700   7|  LEDG0 1
+             |NTU    7    SAFE|                     LEDR6-0 0000000
+2600 ms  acid, pH 4
+         LCD |pH  4.00   25.1C|  digits | 400   7|  LEDG0 0
+             |NTU    7  UNSAFE|                     LEDR6-0 0000011
+```
+
+It then tries muddy water, unplugs the sensors, plugs them in again and presses reset. A second run starts the same board with the design as Cyclone IV E cells instead of source.
+
+| Command | What it proves |
+|---|---|
+| `make test` | Each module on its own, see the table below |
+| `make lint` | No warnings from Verilator |
+| `make synth` | The files listed in the Quartus project fit together and become Cyclone IV E cells |
+| `make test-gates` | Those cells behave like the source in seven situations, with shortened waits |
+| `make board` | Chip, pins, I/O standards and clock of the Quartus project match the board, and the design works on it |
+| `make test-project` | 17 faults put into the Quartus project are all found |
+| `make timing` | Estimate: the longest path takes 18.5 ns of the 20 ns available |
+| `make place-route` | On a different chip, a Lattice iCE40 HX8K, the placed and routed design reaches 76 MHz |
 
 | Testbench | What it proves |
 |---|---|
@@ -51,14 +72,18 @@ make test-timing  # 2.6 s with the values used on the board, about 40 seconds
 | `tb_temp_if` | Temperatures from the DS18B20 datasheet, plus bad CRC, missing sensor, shorted bus and recovery |
 | `tb_quality_check` | Each limit, its hysteresis, and faults taking priority over alarms |
 | `tb_bin2bcd` | All values from 0 to 9999 |
-| `tb_de2_115_top` | The full design: seven situations, checked on the LCD, the digits and the LEDs. `make test-gates` repeats them on the synthesised netlist |
-| `board_timing` | The unshortened design for the board: 50 MHz, 256-sample averages, 750 ms temperature conversions |
+| `tb_de2_115_top` | The full design: seven situations, checked on the LCD, the digits and the LEDs |
 
-Yosys reports about 2,400 logic cells and 750 registers, roughly 2% of the EP4CE115. Quartus will give somewhat different numbers.
+The design takes about 3,000 logic cells and 760 registers, roughly 3% of the EP4CE115.
 
-The netlist simulation has no gate and wire delays. Whether the design reaches 50 MHz on the chip is only known after a Quartus compile, and pin voltages, bus noise and the real sensors need the board.
+### What this does not prove
 
-## Build for the board
+- **Timing on the EP4CE115.** No open tool can place and route this chip yet, so the 18.5 ns are an estimate. It uses wire and cell delays measured with Quartus on a smaller chip with the same logic cells in a slower speed grade, and a fixed allowance for each connection. [`estimate_timing.py`](sim/board/estimate_timing.py) lists them. The iCE40 result is real, but for another chip.
+- **Anything electrical.** Pin voltages, bus noise and real sensors need the board.
+
+## Build for a real board
+
+Only this step needs Quartus Prime. The free Lite edition supports the chip.
 
 1. Open `quartus/water_quality.qpf` in Quartus Prime. Device, pins, I/O standards and the 50 MHz clock constraint are already set.
 2. Compile, and check that the timing report shows no violations.
@@ -103,15 +128,14 @@ The default calibration uses typical curves for low-cost sensors. **Calibrate wi
 
 ```
 rtl/       Verilog source, top level in de2_115_top.v
-sim/       testbenches, and models of the MCP3208, DS18B20, HD44780 and the Cyclone IV cells
+sim/       testbenches, the simulated board, and models of the MCP3208, DS18B20, HD44780 and the Cyclone IV cells
 quartus/   project, pin assignments and timing constraints
 docs/      calibration guide
 ```
 
 ## What is left
 
-- Compile in Quartus and publish the timing report
-- Run on a DE2-115 with real sensors and compare with a reference meter
+- For a real board: compile in Quartus, check its timing report, then compare the readings with a reference meter
 - Correct pH for temperature, which currently is only displayed
 
 ## Author

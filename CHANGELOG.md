@@ -6,14 +6,21 @@
 - The complete Verilog design for the DE2-115: sensor interfaces, averaging, calibration, limits,
   LCD and seven-segment output.
 - A self-checking testbench for every module and one for the whole design.
-- A simulation of the synthesised Cyclone IV netlist, and one with the real 50 MHz timing.
-- Quartus project with pins and clock constraint.
+- A simulation of the synthesised Cyclone IV netlist.
+- A simulated DE2-115 board, `make board`. It takes the source files, pins and clock from the Quartus
+  project and runs with the real 50 MHz clock and waiting times.
+- Quartus project with pins and clock constraint, checked against the board on every change.
+- A timing estimate for the Cyclone IV cells, and real place and route on a Lattice iCE40.
 - Automatic checks on every pull request: lint, simulation, synthesis with Yosys
   and simulation of the result.
+
+### Changed
+- Synthesis uses the carry chains of the chip, as Quartus does.
+- One more register in the LCD driver shortens the longest path from 20.3 to 18.5 ns (estimated).
 
 ### Fixed
 - When a sensor came back in unsafe water, the status was SAFE until its next reading.
 
 ### Known limits
-- Not compiled with Quartus yet, so there is no timing report.
+- Not compiled with Quartus, so there is no timing report for the chip.
 - Not run on a board or with real sensors yet.
