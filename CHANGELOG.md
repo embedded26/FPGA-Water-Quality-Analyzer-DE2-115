@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 - 2026-12-30
 
 ### Added
 - The complete Verilog design for the DE2-115: sensor interfaces, averaging, calibration, limits,
