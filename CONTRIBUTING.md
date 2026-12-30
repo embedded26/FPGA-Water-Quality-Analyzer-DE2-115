@@ -8,7 +8,7 @@
 ## Checks
 
 - `make lint` and `make -j4 test` must pass
-- `make synth test-gates test-timing` must pass, if `rtl/` changed
+- `make timing place-route test-project test-gates board` must pass, if `rtl/`, `sim/` or `quartus/` changed
 
 The README describes how to install the tools.
 

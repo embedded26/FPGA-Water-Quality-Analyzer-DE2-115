@@ -22,8 +22,11 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends iverilog verilator yosys
+          sudo apt-get install -y --no-install-recommends iverilog verilator yosys nextpnr-ice40
       - run: make lint
       - run: make -j4 test
       - run: make synth
-      - run: make -j2 test-gates test-timing
+      - run: make timing
+      - run: make place-route
+      - run: make test-project
+      - run: make -j3 test-gates board

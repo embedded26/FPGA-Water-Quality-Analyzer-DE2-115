@@ -1,0 +1,12 @@
+# Synthesis to Cyclone IV E cells. This is synth_intel of Yosys with one addition: adders use the
+# carry chains of the chip. Run from the top of the repository, after reading the source.
+synth_intel -family cycloneive -top de2_115_top -run begin:map_bram
+opt -full
+techmap -map +/techmap.v -map sim/cells/carry_map.v
+opt -fast
+synth_intel -family cycloneive -top de2_115_top -run map_bram:
+select -assert-none t:$dlatch* t:$_DLATCH*
+techmap -map sim/cells/tristate_map.v
+opt_clean
+check -assert
+select -assert-none t:* t:cycloneive_* t:dffeas %u %d

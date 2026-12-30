@@ -8,7 +8,7 @@ module lcd_ctrl #(
 ) (
     input  wire       clk,
     input  wire       rst_n,
-    output wire [4:0] char_idx,          // 0-15 top line, 16-31 bottom line
+    output reg  [4:0] char_idx,          // 0-15 top line, 16-31 bottom line
     input  wire [7:0] char_code,         // character for char_idx
     output reg  [7:0] lcd_data,
     output reg        lcd_rs,
@@ -31,7 +31,6 @@ module lcd_ctrl #(
     wire is_slow = (step <= 6'd1) || (step == 6'd4);
 
     wire [5:0] text_pos = (step < STEP_LINE2) ? step - 6'd8 : step - 6'd9;
-    assign char_idx = text_pos[4:0];
     assign lcd_rw   = 1'b0;
 
     reg [7:0] cmd;
@@ -52,11 +51,15 @@ module lcd_ctrl #(
             div      <= 16'd0;
             us       <= 17'd0;
             step     <= 6'd0;
+            char_idx <= 5'd0;
             powered  <= 1'b0;
             lcd_data <= 8'h00;
             lcd_rs   <= 1'b0;
             lcd_en   <= 1'b0;
         end else begin
+            // Registered to keep the path through the character selection short. The character is
+            // needed 1 us after step changes at the earliest.
+            char_idx <= text_pos[4:0];
             div <= tick ? 16'd0 : div + 16'd1;
             if (tick) begin
                 us <= us + 17'd1;
