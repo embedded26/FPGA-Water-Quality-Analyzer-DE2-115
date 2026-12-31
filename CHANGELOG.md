@@ -8,6 +8,10 @@
   sample must be inside the range of the sensor and start with the null bit of the ADC. Otherwise the sensor
   has a fault until a complete average is good.
 
+### Security
+- The [OpenSSF Scorecard](https://scorecard.dev) rates the protection of this repository every week, and the README shows the result.
+- Release files come with their signed build record. `gh attestation verify FILE --bundle FPGA-Water-Quality-Analyzer-DE2-115.intoto.jsonl --repo embedded26/FPGA-Water-Quality-Analyzer-DE2-115` checks a file without asking GitHub for the record.
+
 ## 3.0.0 - 2026-12-30
 
 ### Added

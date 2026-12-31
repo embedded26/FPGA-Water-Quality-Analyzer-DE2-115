@@ -1,6 +1,7 @@
 # FPGA Water Quality Analyzer (DE2-115)
 
 [![CI](https://github.com/embedded26/FPGA-Water-Quality-Analyzer-DE2-115/actions/workflows/ci.yml/badge.svg)](https://github.com/embedded26/FPGA-Water-Quality-Analyzer-DE2-115/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/embedded26/FPGA-Water-Quality-Analyzer-DE2-115/badge)](https://scorecard.dev/viewer/?uri=github.com/embedded26/FPGA-Water-Quality-Analyzer-DE2-115)
 
 Measures **pH, turbidity and temperature** in plain **Verilog** on the Terasic **DE2-115** board (Intel Cyclone IV E). There is no soft processor: sampling, filtering, calibration, limit checks and the displays all run in dedicated logic.
 
