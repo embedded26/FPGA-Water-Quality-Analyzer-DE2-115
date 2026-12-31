@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- A loose ADC wire could make unsafe water look safe. The wire reads as full scale while it is open, and the
+  average hid that: with one sample in eight lost, water at pH 10 was shown as pH 7.92 and SAFE. Now every
+  sample must be inside the range of the sensor and start with the null bit of the ADC. Otherwise the sensor
+  has a fault until a complete average is good.
+
 ## 3.0.0 - 2026-12-30
 
 ### Added

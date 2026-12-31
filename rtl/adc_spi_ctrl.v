@@ -15,6 +15,7 @@ module adc_spi_ctrl #(
     output reg         busy,
     output reg         done,             // one-cycle pulse, data is valid with it
     output reg  [11:0] data,
+    output reg         null_ok,          // the ADC sent its null bit, valid with done
     output reg         adc_cs_n,
     output reg         adc_sclk,
     output reg         adc_din,
@@ -29,7 +30,7 @@ module adc_spi_ctrl #(
     reg [15:0] timer;
     reg [4:0]  bit_cnt;
     reg [4:0]  cmd;
-    reg [11:0] shift;
+    reg [12:0] shift;                    // null bit, then data
 
     wire phase_end = (timer == HALF - 1);
 
@@ -39,10 +40,11 @@ module adc_spi_ctrl #(
             timer    <= 16'd0;
             bit_cnt  <= 5'd0;
             cmd      <= 5'd0;
-            shift    <= 12'd0;
+            shift    <= 13'd0;
             busy     <= 1'b0;
             done     <= 1'b0;
             data     <= 12'd0;
+            null_ok  <= 1'b0;
             adc_cs_n <= 1'b1;
             adc_sclk <= 1'b0;
             adc_din  <= 1'b0;
@@ -65,7 +67,7 @@ module adc_spi_ctrl #(
                     timer    <= 16'd0;
                     adc_sclk <= ~adc_sclk;
                     if (adc_sclk) begin                  // end of the high phase
-                        shift   <= {shift[10:0], adc_dout};
+                        shift   <= {shift[11:0], adc_dout};
                         adc_din <= cmd[4];
                         cmd     <= {cmd[3:0], 1'b0};
                         bit_cnt <= bit_cnt + 5'd1;
@@ -82,7 +84,8 @@ module adc_spi_ctrl #(
                     state <= S_IDLE;
                     busy  <= 1'b0;
                     done  <= 1'b1;
-                    data  <= shift;
+                    data  <= shift[11:0];
+                    null_ok <= ~shift[12];
                 end else begin
                     timer <= timer + 16'd1;
                 end

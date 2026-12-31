@@ -5,11 +5,13 @@ module tb_avg_filter;
     reg [11:0] in_data = 0;
     wire out_valid;
     wire [11:0] out_data;
-    integer i, k, sum, seed = 7, results = 0;
+    reg in_ok = 1;
+    wire out_ok;
+    integer i, k, sum, bad, seed = 7, results = 0;
 
     always #10 clk = ~clk;
     avg_filter #(.WIDTH(12), .LOG2_N(4)) dut (.clk(clk), .rst_n(rst_n), .in_valid(in_valid),
-        .in_data(in_data), .out_valid(out_valid), .out_data(out_data));
+        .in_data(in_data), .in_ok(in_ok), .out_valid(out_valid), .out_data(out_data), .out_ok(out_ok));
 
     always @(posedge clk) if (out_valid) results = results + 1;
 
@@ -17,14 +19,19 @@ module tb_avg_filter;
     task block(input integer mode);
         begin
             sum = 0;
+            bad = $random(seed) & 31;                          // one bad sample, or none from 16 on
             for (k = 0; k < 16; k = k + 1) begin
                 @(negedge clk);
                 in_valid = 1;
+                in_ok = (k != bad);
                 in_data = (mode == 0) ? 12'd0 : (mode == 1) ? 12'hFFF : $random(seed);
                 sum = sum + in_data;
                 @(negedge clk) in_valid = 0;
                 if (k < 15) check(!out_valid, "early result");
-                else        check(out_valid && out_data === (sum + 8) / 16, "average");
+                else begin
+                    check(out_valid && out_data === (sum + 8) / 16, "average");
+                    check(out_ok === (bad > 15), "one bad sample spoils its average and no other");
+                end
                 repeat (k % 3) @(negedge clk);
             end
         end

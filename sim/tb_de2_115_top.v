@@ -32,7 +32,10 @@ module tb_de2_115_top;
     // Channels that the design should never read give an obviously wrong value.
     mcp3208_model adc (.cs_n(cs_n), .sclk(sclk), .din(din), .dout(model_dout),
         .analog({{6{12'h2BC}}, turb_code, ph_code}));
-    assign dout = adc_connected ? model_dout : 1'bz;
+    // A loose wire is open in 'loose' of every 16 conversions.
+    integer conversion = 0, loose = 0;
+    always @(negedge cs_n) conversion = conversion + 1;
+    assign dout = (adc_connected && conversion % 16 >= loose) ? model_dout : 1'bz;
     pullup (dout);
 
     ds18b20_model #(.T_CONV_NS(CONV_US * 1000)) dev (.bus(dq), .pull_low(dev_low),
@@ -85,6 +88,11 @@ module tb_de2_115_top;
         temp_connected = 1; adc_connected = 0;
         expect_display("pH  -.--   25.1C", "NTU   --   FAULT", " ---  --", 3'b000, 3'b011);
         adc_connected = 1;
+        expect_display("pH  7.00   25.1C", "NTU    7    SAFE", " 700   7", 3'b000, 3'b000);
+        // pH 10 and muddy water, but one conversion in eight finds the wire open. The average alone looks fine.
+        ph_code = 1622; turb_code = 3474; loose = 2;
+        expect_display("pH  -.--   25.1C", "NTU   --   FAULT", " ---  --", 3'b000, 3'b011);
+        loose = 0; ph_code = 2069;
         expect_display("pH  7.00   25.1C", "NTU    7    SAFE", " 700   7", 3'b000, 3'b000);
         check(lcd_on && lcd_blon && lcd.display_on, "LCD switched on");
         check(adc.violations == 0, "ADC timing");
