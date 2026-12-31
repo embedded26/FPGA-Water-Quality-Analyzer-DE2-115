@@ -27,7 +27,7 @@ NTU    7    SAFE     NTU    7  UNSAFE     NTU    7   FAULT
 - **DS18B20 1-Wire master** with CRC, presence, short-circuit and power-dip checks
 - **Fixed-point calibration** with a straight line for pH and a quadratic for turbidity, within 0.01 pH and 1 NTU of the floating-point formulas
 - **Alarms with hysteresis**, so a reading near a limit does not flicker
-- **Sensor faults never show as safe:** a broken wire, a missing sensor or a bad checksum gives FAULT
+- **Sensor faults never show as safe:** a broken wire, a missing sensor or a bad checksum gives FAULT, and so does a loose wire that is open for a single sample
 - **HD44780 LCD driver** and eight seven-segment digits
 
 ## Run it without a board
@@ -51,14 +51,14 @@ make -j4 all      # everything below
              |NTU    7  UNSAFE|                     LEDR6-0 0000011
 ```
 
-It then tries muddy water, unplugs the sensors, plugs them in again and presses reset. A second run starts the same board with the design as Cyclone IV E cells instead of source.
+It then tries muddy water, unplugs the sensors, plugs them in again, loosens the ADC wire and presses reset. A second run starts the same board with the design as Cyclone IV E cells instead of source.
 
 | Command | What it proves |
 |---|---|
 | `make test` | Each module on its own, see the table below |
 | `make lint` | No warnings from Verilator |
 | `make synth` | The files listed in the Quartus project fit together and become Cyclone IV E cells |
-| `make test-gates` | Those cells behave like the source in seven situations, with shortened waits |
+| `make test-gates` | Those cells behave like the source in nine situations, with shortened waits |
 | `make board` | Chip, pins, I/O standards and clock of the Quartus project match the board, and the design works on it |
 | `make test-project` | 17 faults put into the Quartus project are all found |
 | `make timing` | Estimate: the longest path takes 18.5 ns of the 20 ns available |
@@ -66,15 +66,15 @@ It then tries muddy water, unplugs the sensors, plugs them in again and presses 
 
 | Testbench | What it proves |
 |---|---|
-| `tb_adc_spi_ctrl` | All eight channels and 200 random values, with the clock and chip-select timing checked |
-| `tb_avg_filter` | Averages match a reference, and full scale does not wrap to zero |
+| `tb_adc_spi_ctrl` | All eight channels and 200 random values, with the clock and chip-select timing checked, and an unplugged ADC |
+| `tb_avg_filter` | Averages match a reference, full scale does not wrap to zero, and one bad sample marks its average |
 | `tb_scale_calib` | Every valid ADC code compared with both sensor formulas |
 | `tb_temp_if` | Temperatures from the DS18B20 datasheet, plus bad CRC, missing sensor, shorted bus and recovery |
 | `tb_quality_check` | Each limit, its hysteresis, and faults taking priority over alarms |
 | `tb_bin2bcd` | All values from 0 to 9999 |
-| `tb_de2_115_top` | The full design: seven situations, checked on the LCD, the digits and the LEDs |
+| `tb_de2_115_top` | The full design: nine situations, checked on the LCD, the digits and the LEDs |
 
-The design takes about 3,000 logic cells and 760 registers, roughly 3% of the EP4CE115.
+The design takes about 3,000 logic cells and 770 registers, roughly 3% of the EP4CE115.
 
 ### What this does not prove
 

@@ -4,7 +4,8 @@ module tb_adc_spi_ctrl;
     reg clk = 0, rst_n = 0, start = 0;
     reg [2:0] channel = 0;
     reg [95:0] analog = 0;
-    wire busy, done, cs_n, sclk, din, dout;
+    reg connected = 1;
+    wire busy, done, null_ok, cs_n, sclk, din, dout, adc_out;
     wire [11:0] data;
     integer i, seed = 1;
 
@@ -13,9 +14,10 @@ module tb_adc_spi_ctrl;
     wire dout_s;
     sync_2ff #(.RESET_VALUE(1'b1)) u_sync (.clk(clk), .rst_n(rst_n), .d(dout), .q(dout_s));
     adc_spi_ctrl dut (.clk(clk), .rst_n(rst_n), .start(start), .channel(channel), .busy(busy),
-        .done(done), .data(data), .adc_cs_n(cs_n), .adc_sclk(sclk), .adc_din(din), .adc_dout(dout_s));
+        .done(done), .data(data), .null_ok(null_ok), .adc_cs_n(cs_n), .adc_sclk(sclk), .adc_din(din), .adc_dout(dout_s));
     pullup (dout);
-    mcp3208_model adc (.cs_n(cs_n), .sclk(sclk), .din(din), .dout(dout), .analog(analog));
+    mcp3208_model adc (.cs_n(cs_n), .sclk(sclk), .din(din), .dout(adc_out), .analog(analog));
+    assign dout = connected ? adc_out : 1'bz;
 
     task convert(input [2:0] ch);
         begin
@@ -26,7 +28,8 @@ module tb_adc_spi_ctrl;
             repeat (40) @(negedge clk);
             start = 1; @(negedge clk) start = 0;
             @(posedge done); @(negedge clk);
-            check(data === analog[12 * ch +: 12], "conversion result");
+            check(data === (connected ? analog[12 * ch +: 12] : 12'hFFF), "conversion result");
+            check(null_ok === connected, "null bit");
         end
     endtask
 
@@ -40,6 +43,8 @@ module tb_adc_spi_ctrl;
             analog = {$random(seed), $random(seed), $random(seed)};
             convert($random(seed));
         end
+        connected = 0; convert(3'd1);
+        connected = 1; convert(3'd1);
         check(!busy && cs_n && !sclk, "idle levels");
         check(adc.violations == 0, "ADC timing");
         finish_test("adc_spi_ctrl");

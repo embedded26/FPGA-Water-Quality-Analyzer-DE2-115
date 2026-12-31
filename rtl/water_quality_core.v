@@ -44,7 +44,8 @@ module water_quality_core #(
     output wire [2:0]  alarm,            // {temperature, turbidity, pH}
     output reg  [2:0]  fault             // {temperature, turbidity, pH}
 );
-    // An average this close to either end means a broken wire or a short.
+    // A sample this close to either end means a broken wire or a short. Every sample counts: a loose wire
+    // that is open for a moment only shifts the average, which can turn unsafe water into a safe reading.
     localparam [11:0] RAW_LOW = 12'd8, RAW_HIGH = 12'd4087;
     localparam SAMPLE_CLKS = CLK_HZ / SAMPLE_HZ;
 
@@ -54,6 +55,8 @@ module water_quality_core #(
     reg         channel;
     wire        adc_done;
     wire [11:0] adc_data;
+    wire        adc_null_ok;
+    wire        sample_ok = adc_null_ok && (adc_data > RAW_LOW) && (adc_data < RAW_HIGH);
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -77,22 +80,20 @@ module water_quality_core #(
         /* verilator lint_off PINCONNECTEMPTY */
         .busy(),
         /* verilator lint_on PINCONNECTEMPTY */
-        .done(adc_done), .data(adc_data),
+        .done(adc_done), .data(adc_data), .null_ok(adc_null_ok),
         .adc_cs_n(adc_cs_n), .adc_sclk(adc_sclk), .adc_din(adc_din), .adc_dout(adc_dout));
 
     wire        ph_avg_valid, turb_avg_valid;
     wire [11:0] ph_avg, turb_avg;
+    wire        ph_raw_ok, turb_raw_ok;
 
     avg_filter #(.WIDTH(12), .LOG2_N(LOG2_AVG)) u_ph_avg (
-        .clk(clk), .rst_n(rst_n), .in_valid(adc_done && !channel), .in_data(adc_data),
-        .out_valid(ph_avg_valid), .out_data(ph_avg));
+        .clk(clk), .rst_n(rst_n), .in_valid(adc_done && !channel), .in_data(adc_data), .in_ok(sample_ok),
+        .out_valid(ph_avg_valid), .out_data(ph_avg), .out_ok(ph_raw_ok));
 
     avg_filter #(.WIDTH(12), .LOG2_N(LOG2_AVG)) u_turb_avg (
-        .clk(clk), .rst_n(rst_n), .in_valid(adc_done && channel), .in_data(adc_data),
-        .out_valid(turb_avg_valid), .out_data(turb_avg));
-
-    wire ph_raw_ok   = (ph_avg   > RAW_LOW) && (ph_avg   < RAW_HIGH);
-    wire turb_raw_ok = (turb_avg > RAW_LOW) && (turb_avg < RAW_HIGH);
+        .clk(clk), .rst_n(rst_n), .in_valid(adc_done && channel), .in_data(adc_data), .in_ok(sample_ok),
+        .out_valid(turb_avg_valid), .out_data(turb_avg), .out_ok(turb_raw_ok));
 
     // ---- Engineering units --------------------------------------------------
     wire               ph_valid, turb_valid, temp_valid, temp_error;

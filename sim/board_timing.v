@@ -28,7 +28,11 @@ module board_timing;
 
     mcp3208_model adc (.cs_n(GPIO_0), .sclk(GPIO_1), .din(GPIO_2), .dout(adc_out),
         .analog({{6{12'h2BC}}, turb_code, ph_code}));
-    assign GPIO_3 = adc_connected ? adc_out : 1'bz;
+    // With 'loose' set, the wire is open for one conversion in 16 of each channel.
+    integer    conversion = 0;
+    reg        loose = 0;
+    always @(negedge GPIO_0) conversion = conversion + 1;
+    assign GPIO_3 = (adc_connected && !(loose && conversion % 32 < 2)) ? adc_out : 1'bz;
 
     ds18b20_model #(.T_CONV_NS(750_000_000)) sensor (.bus(GPIO_4), .pull_low(sensor_low),
         .temperature(16'h0191), .connected(temp_connected), .corrupt(1'b0));
@@ -89,6 +93,12 @@ module board_timing;
         adc_connected = 1; temp_connected = 1;
         #(2100 * MS);
         expect_board("sensors back", "pH  7.00   25.1C", "NTU    7    SAFE", " 700   7", 1, 7'b000_000_0);
+        ph_code = 1838; loose = 1;                            // pH 8.55, and the average alone says 7.60
+        #(1200 * MS);
+        expect_board("loose ADC wire", "pH  -.--   25.1C", "NTU   --   FAULT", " ---  --", 0, 7'b011_000_0);
+        ph_code = 2069; loose = 0;
+        #(1200 * MS);
+        expect_board("wire fixed", "pH  7.00   25.1C", "NTU    7    SAFE", " 700   7", 1, 7'b000_000_0);
 `endif
         check(LCD_ON === 1 && LCD_BLON === 1 && lcd.display_on, "LCD switched on");
         check(adc.violations == 0 && sensor.violations == 0 && lcd.violations == 0, "timing at the sensors and the LCD");

@@ -22,6 +22,8 @@ module tb_scale_calib;
     initial begin
         force core.ph_avg = x;
         force core.turb_avg = x;
+        force core.ph_raw_ok = 1'b1;
+        force core.turb_raw_ok = 1'b1;
         force core.ph_avg_valid = in_valid;
         force core.turb_avg_valid = in_valid;
     end
